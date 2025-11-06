@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Scratch Blocks - 匯出版本</title>
+    <style>
+        * { box-sizing: border-box; }
+        
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .header h1 {
+            margin: 0;
+            font-size: 24px;
+            color: #4D97FF;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .btn-green {
+            background: #0FBD8C;
+            color: white;
+        }
+        
+        .btn-green:hover {
+            background: #0DA57A;
+            transform: scale(1.05);
+        }
+        
+        .btn-orange {
+            background: #FF8C1A;
+            color: white;
+        }
+        
+        .btn-orange:hover {
+            background: #FF7A08;
+            transform: scale(1.05);
+        }
+        
+        .btn-purple {
+            background: #9966FF;
+            color: white;
+        }
+        
+        .btn-purple:hover {
+            background: #8855EE;
+            transform: scale(1.05);
+        }
+        
+        .btn-red {
+            background: #FF6B6B;
+            color: white;
+        }
+        
+        .btn-red:hover {
+            background: #FF5252;
+            transform: scale(1.05);
+        }
+        
+        .btn-blue {
+            background: #4D97FF;
+            color: white;
+        }
+        
+        .btn-blue:hover {
+            background: #3D87EF;
+            transform: scale(1.05);
+        }
+        
+        .main-container {
+            flex: 1;
+            display: flex;
+            padding: 20px;
+            gap: 20px;
+            overflow: hidden;
+        }
+        
+        .blocks-panel {
+            flex: 2;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .blocks-header {
+            padding: 15px;
+            background: #F7F7F7;
+            border-bottom: 1px solid #E0E0E0;
+            font-weight: 500;
+            color: #575E75;
+        }
+        
+        #blocklyDiv {
+            flex: 1;
+        }
+        
+        .stage-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .stage-container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            padding: 20px;
+        }
+        
+        .stage-header {
+            font-weight: 500;
+            color: #575E75;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        #stage-canvas {
+            width: 100%;
+            border: 2px solid #E0E0E0;
+            border-radius: 5px;
+            background: white;
+            display: block;
+        }
+        
+        .console-container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            padding: 20px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 200px;
+        }
+        
+        .console-header {
+            font-weight: 500;
+            color: #575E75;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .tab-buttons {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .tab-btn {
+            padding: 5px 10px;
+            background: #F0F0F0;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        
+        .tab-btn.active {
+            background: #4D97FF;
+            color: white;
+        }
+        
+        #console, #sourceCode {
+            flex: 1;
+            background: #1E1E1E;
+            color: #00FF00;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 12px;
+            padding: 10px;
+            border-radius: 5px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            line-height: 1.4;
+        }
+        
+        #sourceCode {
+            color: #D4D4D4;
+            display: none;
+        }
+        
+        .status-bar {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 8px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: #575E75;
+            border-top: 1px solid #E0E0E0;
+        }
+        
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #FF6B6B;
+            transition: all 0.3s ease;
+        }
+        
+        .status-dot.running {
+            background: #0FBD8C;
+            animation: pulse 1s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.7; }
+        }
+        
+        /* Modal styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.4);
+        }
+        
+        .modal-content {
+            background-color: #fefefe;
+            margin: 10% auto;
+            padding: 20px;
+            border-radius: 10px;
+            width: 80%;
+            max-width: 600px;
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .modal-header h2 {
+            margin: 0;
+            color: #4D97FF;
+        }
+        
+        .close {
+            color: #aaa;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        .close:hover {
+            color: black;
+        }
+        
+        .code-display {
+            background: #1E1E1E;
+            color: #D4D4D4;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 12px;
+            overflow-x: auto;
+        }
+        
+        .copy-btn {
+            margin-top: 10px;
+            padding: 8px 16px;
+            background: #4D97FF;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        
+        .copy-btn:hover {
+            background: #3D87EF;
+        }
+        
+        .syntax-keyword { color: #569CD6; }
+        .syntax-string { color: #CE9178; }
+        .syntax-number { color: #B5CEA8; }
+        .syntax-comment { color: #6A9955; }
+        .syntax-function { color: #DCDCAA; }
+        .syntax-property { color: #9CDCFE; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎮 Scratch Blocks 執行環境</h1>
+        <div class="controls">
+            <button class="btn btn-green" onclick="runProgram()">▶ 執行</button>
+            <button class="btn btn-red" onclick="stopProgram()">■ 停止</button>
+            <button class="btn btn-orange" onclick="exportToScratch()">📦 匯出 .sb3</button>
+            <button class="btn btn-purple" onclick="showSourceCode()">📝 查看原始碼</button>
+            <button class="btn btn-blue" onclick="exportXML()">💾 匯出 XML</button>
+            <button class="btn btn-blue" onclick="importXML()">📂 匯入 XML</button>
+            <input type="file" id="fileInput" style="display: none;" accept=".xml" onchange="loadXML(event)">
+        </div>
+    </div>
+    
+    <div class="main-container">
+        <div class="blocks-panel">
+            <div class="blocks-header">積木編輯區</div>
+            <div id="blocklyDiv"></div>
+        </div>
+        
+        <div class="stage-panel">
+            <div class="stage-container">
+                <div class="stage-header">
+                    <span>舞台</span>
+                    <span id="position">X: 0, Y: 0</span>
+                </div>
+                <canvas id="stage-canvas" width="360" height="270"></canvas>
+            </div>
+            
+            <div class="console-container">
+                <div class="console-header">
+                    <div class="tab-buttons">
+                        <button class="tab-btn active" onclick="switchTab('console')">執行輸出</button>
+                        <button class="tab-btn" onclick="switchTab('source')">JSON 檢視</button>
+                    </div>
+                    <button class="btn btn-blue" onclick="clearConsole()" style="padding: 4px 8px; font-size: 12px;">清除</button>
+                </div>
+                <div id="console">準備執行...</div>
+                <div id="sourceCode"></div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="status-bar">
+        <div class="status-indicator">
+            <span class="status-dot" id="status-dot"></span>
+            <span id="status-text">就緒</span>
+        </div>
+        <div>
+            <span id="block-count">積木數: 0</span> | 
+            <span id="export-status">準備匯出</span>
+        </div>
+    </div>
+    
+    <!-- Modal for source code -->
+    <div id="codeModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>📝 原始碼檢視</h2>
+                <span class="close" onclick="closeModal()">&times;</span>
+            </div>
+            <div id="modalCodeContent"></div>
+            <button class="copy-btn" onclick="copyCode()">📋 複製程式碼</button>
+        </div>
+    </div>
+
+    <!-- Blockly -->
+    <script src="https://unpkg.com/blockly@9.2.0/blockly.min.js"></script>
+    <script src="https://unpkg.com/blockly@9.2.0/blocks_compressed.js"></script>
+    <script src="https://unpkg.com/blockly@9.2.0/javascript_compressed.js"></script>
+    <script src="https://unpkg.com/blockly@9.2.0/msg/zh-hant.js"></script>
+    
+    <script>
+        // Simple Scratch VM implementation
+        class ScratchVM {
+            constructor(canvas, consoleEl) {
+                this.canvas = canvas;
+                this.ctx = canvas.getContext('2d');
+                this.console = consoleEl;
+                this.running = false;
+                this.sprite = {
+                    x: 180,
+                    y: 135,
+                    direction: 90,
+                    visible: true,
+                    saying: null,
+                    costume: 0,
+                    size: 100
+                };
+                this.initStage();
+            }
+            
+            initStage() {
+                this.ctx.fillStyle = '#FFFFFF';
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                this.drawGrid();
+                this.drawSprite();
+            }
+            
+            drawGrid() {
+                this.ctx.strokeStyle = '#F0F0F0';
+                this.ctx.lineWidth = 1;
+                for (let x = 0; x <= this.canvas.width; x += 30) {
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(x, 0);
+                    this.ctx.lineTo(x, this.canvas.height);
+                    this.ctx.stroke();
+                }
+                for (let y = 0; y <= this.canvas.height; y += 30) {
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(0, y);
+                    this.ctx.lineTo(this.canvas.width, y);
+                    this.ctx.stroke();
+                }
+            }
+            
+            drawSprite() {
+                // Clear canvas
+                this.ctx.fillStyle = '#FFFFFF';
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                this.drawGrid();
+                
+                if (!this.sprite.visible) return;
+                
+                // Draw cat sprite
+                this.ctx.save();
+                this.ctx.translate(this.sprite.x, this.sprite.y);
+                this.ctx.rotate((this.sprite.direction - 90) * Math.PI / 180);
+                const scale = this.sprite.size / 100;
+                this.ctx.scale(scale, scale);
+                
+                // Body
+                this.ctx.fillStyle = '#FF8C1A';
+                this.ctx.beginPath();
+                this.ctx.ellipse(0, 0, 25, 30, 0, 0, 2 * Math.PI);
+                this.ctx.fill();
+                
+                // Head
+                this.ctx.beginPath();
+                this.ctx.arc(0, -20, 20, 0, 2 * Math.PI);
+                this.ctx.fill();
+                
+                // Ears
+                this.ctx.beginPath();
+                this.ctx.moveTo(-15, -30);
+                this.ctx.lineTo(-10, -40);
+                this.ctx.lineTo(-5, -30);
+                this.ctx.closePath();
+                this.ctx.fill();
+                
+                this.ctx.beginPath();
+                this.ctx.moveTo(15, -30);
+                this.ctx.lineTo(10, -40);
+                this.ctx.lineTo(5, -30);
+                this.ctx.closePath();
+                this.ctx.fill();
+                
+                // Eyes
+                this.ctx.fillStyle = '#FFFFFF';
+                this.ctx.beginPath();
+                this.ctx.arc(-7, -20, 5, 0, 2 * Math.PI);
+                this.ctx.arc(7, -20, 5, 0, 2 * Math.PI);
+                this.ctx.fill();
+                
+                this.ctx.fillStyle = '#000000';
+                this.ctx.beginPath();
+                this.ctx.arc(-7, -20, 2, 0, 2 * Math.PI);
+                this.ctx.arc(7, -20, 2, 0, 2 * Math.PI);
+                this.ctx.fill();
+                
+                this.ctx.restore();
+                
+                // Draw speech bubble if saying something
+                if (this.sprite.saying) {
+                    this.drawSpeechBubble(this.sprite.saying);
+                }
+                
+                // Update position display
+                document.getElementById('position').textContent = 
+                    `X: ${Math.round(this.sprite.x - 180)}, Y: ${Math.round(135 - this.sprite.y)}`;
+            }
+            
+            drawSpeechBubble(text) {
+                this.ctx.save();
+                
+                const bubbleX = this.sprite.x + 40;
+                const bubbleY = this.sprite.y - 40;
+                const padding = 10;
+                
+                this.ctx.font = '14px Arial';
+                const metrics = this.ctx.measureText(text);
+                const bubbleWidth = metrics.width + padding * 2;
+                const bubbleHeight = 30;
+                
+                // Bubble background
+                this.ctx.fillStyle = 'white';
+                this.ctx.strokeStyle = '#4D97FF';
+                this.ctx.lineWidth = 2;
+                
+                this.ctx.beginPath();
+                this.ctx.roundRect(bubbleX, bubbleY, bubbleWidth, bubbleHeight, 10);
+                this.ctx.fill();
+                this.ctx.stroke();
+                
+                // Tail
+                this.ctx.beginPath();
+                this.ctx.moveTo(bubbleX + 10, bubbleY + bubbleHeight);
+                this.ctx.lineTo(this.sprite.x + 20, this.sprite.y - 20);
+                this.ctx.lineTo(bubbleX + 30, bubbleY + bubbleHeight);
+                this.ctx.closePath();
+                this.ctx.fill();
+                
+                // Text
+                this.ctx.fillStyle = '#575E75';
+                this.ctx.fillText(text, bubbleX + padding, bubbleY + 20);
+                
+                this.ctx.restore();
+            }
+            
+            log(message, type = 'info') {
+                const time = new Date().toLocaleTimeString();
+                const prefix = type === 'error' ? '❌' : type === 'success' ? '✅' : '▶';
+                this.console.textContent += `${prefix} [${time}] ${message}\n`;
+                this.console.scrollTop = this.console.scrollHeight;
+            }
+            
+            async moveSteps(steps) {
+                const radians = (this.sprite.direction - 90) * Math.PI / 180;
+                this.sprite.x += Math.cos(radians) * steps;
+                this.sprite.y += Math.sin(radians) * steps;
+                this.drawSprite();
+                this.log(`移動 ${steps} 步`);
+                await this.delay(100);
+            }
+            
+            async turnRight(degrees) {
+                this.sprite.direction = (this.sprite.direction + degrees) % 360;
+                this.drawSprite();
+                this.log(`右轉 ${degrees} 度`);
+                await this.delay(100);
+            }
+            
+            async turnLeft(degrees) {
+                this.sprite.direction = (this.sprite.direction - degrees + 360) % 360;
+                this.drawSprite();
+                this.log(`左轉 ${degrees} 度`);
+                await this.delay(100);
+            }
+            
+            async goToXY(x, y) {
+                this.sprite.x = 180 + x;
+                this.sprite.y = 135 - y;
+                this.drawSprite();
+                this.log(`移到 x:${x} y:${y}`);
+                await this.delay(100);
+            }
+            
+            async say(message, duration = null) {
+                this.sprite.saying = message;
+                this.drawSprite();
+                this.log(`說: "${message}"`);
+                
+                if (duration) {
+                    await this.delay(duration * 1000);
+                    this.sprite.saying = null;
+                    this.drawSprite();
+                }
+            }
+            
+            async wait(seconds) {
+                this.log(`等待 ${seconds} 秒`);
+                await this.delay(seconds * 1000);
+            }
+            
+            delay(ms) {
+                return new Promise(resolve => {
+                    if (this.running) {
+                        setTimeout(resolve, ms);
+                    } else {
+                        resolve();
+                    }
+                });
+            }
+            
+            reset() {
+                this.sprite = {
+                    x: 180,
+                    y: 135,
+                    direction: 90,
+                    visible: true,
+                    saying: null,
+                    costume: 0,
+                    size: 100
+                };
+                this.initStage();
+            }
+            
+            stop() {
+                this.running = false;
+                this.sprite.saying = null;
+                this.drawSprite();
+            }
+        }
+        
+        // Blockly workspace
+        let workspace;
+        let vm;
+        
+        // Custom Scratch blocks (same as before)
+        const scratchBlocks = {
+            'motion_movesteps': {
+                init: function() {
+                    this.jsonInit({
+                        "type": "motion_movesteps",
+                        "message0": "移動 %1 步",
+                        "args0": [{
+                            "type": "input_value",
+                            "name": "STEPS",
+                            "check": "Number"
+                        }],
+                        "previousStatement": null,
+                        "nextStatement": null,
+                        "colour": "#4C97FF",
+                        "tooltip": "移動角色指定的步數"
+                    });
+                }
+            },
+            'motion_turnright': {
+                init: function() {
+                    this.jsonInit({
+                        "type": "motion_turnright",
+                        "message0": "右轉 %1 度",
+                        "args0": [{
+                            "type": "input_value",
+                            "name": "DEGREES",
+                            "check": "Number"
+                        }],
+                        "previousStatement": null,
+                        "nextStatement": null,
+                        "colour": "#4C97FF"
+                    });
+                }
+            },
+            'motion_turnleft': {
+                init: function() {
+                    this.jsonInit({
+                        "type": "motion_turnleft",
+                        "message0": "左轉 %1 度",
+                        "args0": [{
+                            "type": "input_value",
+                            "name": "DEGREES",
+                            "check": "Number"
+                        }],
+                        "previousStatement": null,
+                        "nextStatement": null,
+                        "colour": "#4C97FF"
+                    });
+                }
+            },
+            'motion_gotoxy': {
+                init: function() {
+                    this.jsonInit({
+                        "type": "motion_gotoxy",
+                        "message0": "定位到 x: %1 y: %2",
+                        "args0": [
+                            {"type": "input_value", "name": "X", "check": "Number"},
+                            {"type": "input_value", "name": "Y", "check": "Number"}
+                        ],
+                        "previousStatement": null,
+                        "nextStatement": null,
+                        "colour": "#4C97FF"
+                    });
+                }
+            },
+            'looks_say': {
+                init: function() {
+                    this.jsonInit({
+                        "type": "looks_say",
+                        "message0": "說 %1",
+                        "args0": [{
+                            "type": "input_value",
+                            "name": "MESSAGE",
+                            "check": "String"
+                        }],
+                        "previousStatement": null,
+                        "nextStatement": null,
+                        "colour": "#9966FF"
+                    });
+                }
+            },
+            'looks_sayforsecs': {
+                init: function() {
+                    this.jsonInit({
+                        "type": "looks_sayforsecs",
+                        "message0": "說 %1 持續 %2 秒",
+                        "args0": [
+                            {"type": "input_value", "name": "MESSAGE", "check": "String"},
+                            {"type": "input_value", "name": "SECS", "check": "Number"}
+                        ],
+                        "previousStatement": null,
+                        "nextStatement": null,
+                        "colour": "#9966FF"
+                    });
+                }
+            },
+            'control_wait': {
+                init: function() {
+                    this.jsonInit({
+                        "type": "control_wait",
+                        "message0": "等待 %1 秒",
+                        "args0": [{
+                            "type": "input_value",
+                            "name": "DURATION",
+                            "check": "Number"
+                        }],
+                        "previousStatement": null,
+                        "nextStatement": null,
+                        "colour": "#FFAB19"
+                    });
+                }
+            },
+            'control_repeat': {
+                init: function() {
+                    this.jsonInit({
+                        "type": "control_repeat",
+                        "message0": "重複 %1 次 %2",
+                        "args0": [
+                            {"type": "input_value", "name": "TIMES", "check": "Number"},
+                            {"type": "input_statement", "name": "DO"}
+                        ],
+                        "previousStatement": null,
+                        "nextStatement": null,
+                        "colour": "#FFAB19"
+                    });
+                }
+            },
+            'event_whenflagclicked': {
+                init: function() {
+                    this.jsonInit({
+                        "type": "event_whenflagclicked",
+                        "message0": "⚑ 當綠旗被點擊",
+                        "nextStatement": null,
+                        "colour": "#FFD500"
+                    });
+                }
+            }
+        };
+        
+        // Register custom blocks
+        for (const [name, block] of Object.entries(scratchBlocks)) {
+            Blockly.Blocks[name] = block;
+        }
+        
+        // Convert blocks to Scratch 3.0 format
+        function blocksToScratch3(workspace) {
+            const blocks = {};
+            const topBlocks = workspace.getTopBlocks();
+            let blockIdCounter = 1;
+            
+            // Helper to generate unique IDs
+            const genId = () => `block_${blockIdCounter++}`;
+            
+            // Helper to convert a single block
+            function convertBlock(block, parentId = null) {
+                const id = genId();
+                const scratchBlock = {
+                    opcode: blockTypeToOpcode(block.type),
+                    next: null,
+                    parent: parentId,
+                    inputs: {},
+                    fields: {},
+                    shadow: false,
+                    topLevel: parentId === null,
+                    x: parentId === null ? block.getRelativeToSurfaceXY().x : undefined,
+                    y: parentId === null ? block.getRelativeToSurfaceXY().y : undefined
+                };
+                
+                // Process inputs
+                block.inputList.forEach(input => {
+                    if (input.connection && input.connection.targetBlock()) {
+                        const targetBlock = input.connection.targetBlock();
+                        if (input.type === Blockly.INPUT_VALUE) {
+                            const valueId = convertBlock(targetBlock, id);
+                            scratchBlock.inputs[input.name] = [1, valueId];
+                        } else if (input.type === Blockly.NEXT_STATEMENT) {
+                            const subId = convertBlock(targetBlock, id);
+                            scratchBlock.inputs[input.name] = [2, subId];
+                        }
+                    }
+                    
+                    // Process fields
+                    input.fieldRow.forEach(field => {
+                        if (field.name && field.getValue) {
+                            scratchBlock.fields[field.name] = [field.getValue(), null];
+                        }
+                    });
+                });
+                
+                // Process next block
+                if (block.nextConnection && block.nextConnection.targetBlock()) {
+                    const nextId = convertBlock(block.nextConnection.targetBlock(), parentId);
+                    scratchBlock.next = nextId;
+                }
+                
+                blocks[id] = scratchBlock;
+                return id;
+            }
+            
+            // Convert all top blocks
+            topBlocks.forEach(block => convertBlock(block));
+            
+            return blocks;
+        }
+        
+        function blockTypeToOpcode(type) {
+            const opcodeMap = {
+                'event_whenflagclicked': 'event_whenflagclicked',
+                'motion_movesteps': 'motion_movesteps',
+                'motion_turnright': 'motion_turnright',
+                'motion_turnleft': 'motion_turnleft',
+                'motion_gotoxy': 'motion_gotoxy',
+                'looks_say': 'looks_say',
+                'looks_sayforsecs': 'looks_sayforsecs',
+                'control_wait': 'control_wait',
+                'control_repeat': 'control_repeat',
+                'math_number': 'math_number',
+                'text': 'text'
+            };
+            return opcodeMap[type] || type;
+        }
+        
+        // Create Scratch 3.0 project file
+        function createScratch3Project() {
+            const blocks = blocksToScratch3(workspace);
+            
+            const project = {
+                targets: [{
+                    isStage: false,
+                    name: "Sprite1",
+                    variables: {},
+                    lists: {},
+                    broadcasts: {},
+                    blocks: blocks,
+                    comments: {},
+                    currentCostume: 0,
+                    costumes: [{
+                        name: "costume1",
+                        dataFormat: "svg",
+                        assetId: "bcf454acf82e4504149f7ffe07081dbc",
+                        md5ext: "bcf454acf82e4504149f7ffe07081dbc.svg",
+                        rotationCenterX: 48,
+                        rotationCenterY: 50
+                    }],
+                    sounds: [],
+                    volume: 100,
+                    layerOrder: 1,
+                    visible: true,
+                    x: 0,
+                    y: 0,
+                    size: 100,
+                    direction: 90,
+                    draggable: false,
+                    rotationStyle: "all around"
+                }, {
+                    isStage: true,
+                    name: "Stage",
+                    variables: {},
+                    lists: {},
+                    broadcasts: {},
+                    blocks: {},
+                    comments: {},
+                    currentCostume: 0,
+                    costumes: [{
+                        name: "backdrop1",
+                        dataFormat: "svg",
+                        assetId: "cd21514d0531fdffb22204e0ec5ed84a",
+                        md5ext: "cd21514d0531fdffb22204e0ec5ed84a.svg",
+                        rotationCenterX: 240,
+                        rotationCenterY: 180
+                    }],
+                    sounds: [],
+                    volume: 100,
+                    layerOrder: 0,
+                    tempo: 60,
+                    videoTransparency: 50,
+                    videoState: "on",
+                    textToSpeechLanguage: null
+                }],
+                monitors: [],
+                extensions: [],
+                meta: {
+                    semver: "3.0.0",
+                    vm: "0.2.0",
+                    agent: "Scratch Blocks Export"
+                }
+            };
+            
+            return project;
+        }
+        
+        // Export to Scratch 3.0 .sb3 file
+        async function exportToScratch() {
+            const exportStatus = document.getElementById('export-status');
+            exportStatus.textContent = '正在生成 .sb3 檔案...';
+            
+            try {
+                const project = createScratch3Project();
+                const projectJson = JSON.stringify(project);
+                
+                // Create a blob for download
+                const blob = new Blob([projectJson], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'scratch-project.sb3';
+                a.click();
+                URL.revokeObjectURL(url);
+                
+                exportStatus.textContent = '✅ 匯出成功！';
+                setTimeout(() => {
+                    exportStatus.textContent = '準備匯出';
+                }, 3000);
+                
+            } catch (error) {
+                exportStatus.textContent = '❌ 匯出失敗';
+                console.error('Export error:', error);
+            }
+        }
+        
+        // Show source code
+        function showSourceCode() {
+            const modal = document.getElementById('codeModal');
+            const content = document.getElementById('modalCodeContent');
+            
+            // Get JavaScript code from Blockly
+            Blockly.JavaScript.INDENT = '  ';
+            const code = Blockly.JavaScript.workspaceToCode(workspace);
+            
+            // Get JSON representation
+            const blocks = blocksToScratch3(workspace);
+            const json = JSON.stringify(blocks, null, 2);
+            
+            // Create tabbed view
+            content.innerHTML = `
+                <div style="margin-bottom: 10px;">
+                    <button class="tab-btn active" onclick="showCodeTab('js')">JavaScript</button>
+                    <button class="tab-btn" onclick="showCodeTab('json')">JSON</button>
+                    <button class="tab-btn" onclick="showCodeTab('xml')">XML</button>
+                </div>
+                <div id="jsCode" class="code-display">
+                    ${highlightJS(code || '// 沒有積木')}
+                </div>
+                <div id="jsonCode" class="code-display" style="display: none;">
+                    ${highlightJSON(json)}
+                </div>
+                <div id="xmlCode" class="code-display" style="display: none;">
+                    ${escapeHtml(Blockly.Xml.domToPrettyText(Blockly.Xml.workspaceToDom(workspace)))}
+                </div>
+            `;
+            
+            modal.style.display = "block";
+        }
+        
+        function highlightJS(code) {
+            return code
+                .replace(/\/\/.*/g, '<span class="syntax-comment">$&</span>')
+                .replace(/'[^']*'/g, '<span class="syntax-string">$&</span>')
+                .replace(/"[^"]*"/g, '<span class="syntax-string">$&</span>')
+                .replace(/\b(function|var|let|const|if|else|for|while|return)\b/g, '<span class="syntax-keyword">$&</span>')
+                .replace(/\b(\d+)\b/g, '<span class="syntax-number">$&</span>')
+                .replace(/\b([a-zA-Z_]\w*)\s*\(/g, '<span class="syntax-function">$1</span>(');
+        }
+        
+        function highlightJSON(json) {
+            return json
+                .replace(/"([^"]+)":/g, '<span class="syntax-property">"$1"</span>:')
+                .replace(/:\s*"[^"]*"/g, function(match) {
+                    return ': <span class="syntax-string">' + match.substring(2) + '</span>';
+                })
+                .replace(/:\s*\d+/g, function(match) {
+                    return ': <span class="syntax-number">' + match.substring(2) + '</span>';
+                })
+                .replace(/:\s*(true|false|null)/g, ': <span class="syntax-keyword">$1</span>');
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        function showCodeTab(tab) {
+            document.querySelectorAll('#modalCodeContent .code-display').forEach(el => {
+                el.style.display = 'none';
+            });
+            document.getElementById(tab + 'Code').style.display = 'block';
+            
+            document.querySelectorAll('#modalCodeContent .tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+        }
+        
+        function closeModal() {
+            document.getElementById('codeModal').style.display = "none";
+        }
+        
+        function copyCode() {
+            const activeTab = document.querySelector('#modalCodeContent .code-display:not([style*="none"])');
+            const text = activeTab.textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                alert('程式碼已複製到剪貼簿！');
+            });
+        }
+        
+        function switchTab(tab) {
+            if (tab === 'console') {
+                document.getElementById('console').style.display = 'block';
+                document.getElementById('sourceCode').style.display = 'none';
+                document.querySelectorAll('.tab-btn').forEach((btn, idx) => {
+                    btn.classList.toggle('active', idx === 0);
+                });
+            } else {
+                document.getElementById('console').style.display = 'none';
+                document.getElementById('sourceCode').style.display = 'block';
+                document.querySelectorAll('.tab-btn').forEach((btn, idx) => {
+                    btn.classList.toggle('active', idx === 1);
+                });
+                // Update source code view
+                const blocks = blocksToScratch3(workspace);
+                document.getElementById('sourceCode').textContent = JSON.stringify(blocks, null, 2);
+            }
+        }
+        
+        function exportXML() {
+            const xml = Blockly.Xml.workspaceToDom(workspace);
+            const xmlText = Blockly.Xml.domToPrettyText(xml);
+            
+            const blob = new Blob([xmlText], { type: 'text/xml' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'blocks.xml';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+        
+        function importXML() {
+            document.getElementById('fileInput').click();
+        }
+        
+        function loadXML(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    workspace.clear();
+                    const xml = Blockly.Xml.textToDom(e.target.result);
+                    Blockly.Xml.domToWorkspace(xml, workspace);
+                    updateBlockCount();
+                } catch (error) {
+                    alert('無法載入檔案: ' + error.message);
+                }
+            };
+            reader.readAsText(file);
+        }
+        
+        // Initialize toolbox and workspace
+        function init() {
+            const toolbox = {
+                "kind": "categoryToolbox",
+                "contents": [
+                    {
+                        "kind": "category",
+                        "name": "動作",
+                        "colour": "#4C97FF",
+                        "contents": [
+                            {"kind": "block", "type": "motion_movesteps", "inputs": {"STEPS": {"shadow": {"type": "math_number", "fields": {"NUM": 10}}}}},
+                            {"kind": "block", "type": "motion_turnright", "inputs": {"DEGREES": {"shadow": {"type": "math_number", "fields": {"NUM": 15}}}}},
+                            {"kind": "block", "type": "motion_turnleft", "inputs": {"DEGREES": {"shadow": {"type": "math_number", "fields": {"NUM": 15}}}}},
+                            {"kind": "block", "type": "motion_gotoxy", "inputs": {
+                                "X": {"shadow": {"type": "math_number", "fields": {"NUM": 0}}},
+                                "Y": {"shadow": {"type": "math_number", "fields": {"NUM": 0}}}
+                            }}
+                        ]
+                    },
+                    {
+                        "kind": "category",
+                        "name": "外觀",
+                        "colour": "#9966FF",
+                        "contents": [
+                            {"kind": "block", "type": "looks_say", "inputs": {"MESSAGE": {"shadow": {"type": "text", "fields": {"TEXT": "Hello!"}}}}},
+                            {"kind": "block", "type": "looks_sayforsecs", "inputs": {
+                                "MESSAGE": {"shadow": {"type": "text", "fields": {"TEXT": "Hello!"}}},
+                                "SECS": {"shadow": {"type": "math_number", "fields": {"NUM": 2}}}
+                            }}
+                        ]
+                    },
+                    {
+                        "kind": "category",
+                        "name": "控制",
+                        "colour": "#FFAB19",
+                        "contents": [
+                            {"kind": "block", "type": "control_wait", "inputs": {"DURATION": {"shadow": {"type": "math_number", "fields": {"NUM": 1}}}}},
+                            {"kind": "block", "type": "control_repeat", "inputs": {"TIMES": {"shadow": {"type": "math_number", "fields": {"NUM": 10}}}}}
+                        ]
+                    },
+                    {
+                        "kind": "category",
+                        "name": "事件",
+                        "colour": "#FFD500",
+                        "contents": [
+                            {"kind": "block", "type": "event_whenflagclicked"}
+                        ]
+                    },
+                    {
+                        "kind": "category",
+                        "name": "運算",
+                        "colour": "#40BF4A",
+                        "contents": [
+                            {"kind": "block", "type": "math_number"},
+                            {"kind": "block", "type": "math_arithmetic"},
+                            {"kind": "block", "type": "math_random_int"}
+                        ]
+                    }
+                ]
+            };
+            
+            workspace = Blockly.inject('blocklyDiv', {
+                toolbox: toolbox,
+                grid: {
+                    spacing: 20,
+                    length: 3,
+                    colour: '#ccc',
+                    snap: true
+                },
+                zoom: {
+                    controls: true,
+                    wheel: true,
+                    startScale: 1.0,
+                    maxScale: 3,
+                    minScale: 0.3,
+                    scaleSpeed: 1.2
+                },
+                trashcan: true,
+                scrollbars: true,
+                sounds: false
+            });
+            
+            // Initialize VM
+            const canvas = document.getElementById('stage-canvas');
+            const consoleEl = document.getElementById('console');
+            vm = new ScratchVM(canvas, consoleEl);
+            
+            // Add change listener
+            workspace.addChangeListener(updateBlockCount);
+            
+            // Load default program
+            const defaultXml = `
+                <xml>
+                    <block type="event_whenflagclicked" x="50" y="50">
+                        <next>
+                            <block type="looks_sayforsecs">
+                                <value name="MESSAGE">
+                                    <shadow type="text">
+                                        <field name="TEXT">Hello World!</field>
+                                    </shadow>
+                                </value>
+                                <value name="SECS">
+                                    <shadow type="math_number">
+                                        <field name="NUM">2</field>
+                                    </shadow>
+                                </value>
+                                <next>
+                                    <block type="control_repeat">
+                                        <value name="TIMES">
+                                            <shadow type="math_number">
+                                                <field name="NUM">4</field>
+                                            </shadow>
+                                        </value>
+                                        <statement name="DO">
+                                            <block type="motion_movesteps">
+                                                <value name="STEPS">
+                                                    <shadow type="math_number">
+                                                        <field name="NUM">50</field>
+                                                    </shadow>
+                                                </value>
+                                                <next>
+                                                    <block type="motion_turnright">
+                                                        <value name="DEGREES">
+                                                            <shadow type="math_number">
+                                                                <field name="NUM">90</field>
+                                                            </shadow>
+                                                        </value>
+                                                    </block>
+                                                </next>
+                                            </block>
+                                        </statement>
+                                    </block>
+                                </next>
+                            </block>
+                        </next>
+                    </block>
+                </xml>
+            `;
+            
+            const dom = Blockly.Xml.textToDom(defaultXml);
+            Blockly.Xml.domToWorkspace(dom, workspace);
+            updateBlockCount();
+        }
+        
+        function updateBlockCount() {
+            const count = workspace.getAllBlocks().length;
+            document.getElementById('block-count').textContent = `積木數: ${count}`;
+        }
+        
+        async function runProgram() {
+            if (vm.running) return;
+            
+            vm.running = true;
+            clearConsole();
+            vm.reset();
+            
+            const statusDot = document.getElementById('status-dot');
+            const statusText = document.getElementById('status-text');
+            statusDot.classList.add('running');
+            statusText.textContent = '執行中';
+            
+            vm.log('🚩 開始執行程式', 'success');
+            
+            const topBlocks = workspace.getTopBlocks();
+            const eventBlocks = topBlocks.filter(b => b.type === 'event_whenflagclicked');
+            
+            try {
+                for (const block of eventBlocks) {
+                    await executeBlock(block.getNextBlock());
+                }
+            } catch (error) {
+                vm.log(`錯誤: ${error.message}`, 'error');
+            }
+            
+            vm.running = false;
+            statusDot.classList.remove('running');
+            statusText.textContent = '就緒';
+            vm.log('✅ 程式執行完成', 'success');
+        }
+        
+        async function executeBlock(block) {
+            if (!block || !vm.running) return;
+            
+            const type = block.type;
+            
+            switch(type) {
+                case 'motion_movesteps':
+                    const steps = getInputValue(block, 'STEPS') || 10;
+                    await vm.moveSteps(steps);
+                    break;
+                    
+                case 'motion_turnright':
+                    const degreesR = getInputValue(block, 'DEGREES') || 15;
+                    await vm.turnRight(degreesR);
+                    break;
+                    
+                case 'motion_turnleft':
+                    const degreesL = getInputValue(block, 'DEGREES') || 15;
+                    await vm.turnLeft(degreesL);
+                    break;
+                    
+                case 'motion_gotoxy':
+                    const x = getInputValue(block, 'X') || 0;
+                    const y = getInputValue(block, 'Y') || 0;
+                    await vm.goToXY(x, y);
+                    break;
+                    
+                case 'looks_say':
+                    const message = getInputValue(block, 'MESSAGE') || 'Hello!';
+                    await vm.say(message);
+                    break;
+                    
+                case 'looks_sayforsecs':
+                    const msg = getInputValue(block, 'MESSAGE') || 'Hello!';
+                    const secs = getInputValue(block, 'SECS') || 2;
+                    await vm.say(msg, secs);
+                    break;
+                    
+                case 'control_wait':
+                    const duration = getInputValue(block, 'DURATION') || 1;
+                    await vm.wait(duration);
+                    break;
+                    
+                case 'control_repeat':
+                    const times = getInputValue(block, 'TIMES') || 10;
+                    const doBlock = block.getInputTargetBlock('DO');
+                    for (let i = 0; i < times && vm.running; i++) {
+                        await executeBlock(doBlock);
+                    }
+                    break;
+            }
+            
+            await executeBlock(block.getNextBlock());
+        }
+        
+        function getInputValue(block, name) {
+            const input = block.getInput(name);
+            if (!input) return null;
+            
+            const targetBlock = input.connection?.targetBlock();
+            if (!targetBlock) return null;
+            
+            if (targetBlock.type === 'math_number') {
+                return Number(targetBlock.getFieldValue('NUM'));
+            } else if (targetBlock.type === 'text') {
+                return targetBlock.getFieldValue('TEXT');
+            }
+            
+            return null;
+        }
+        
+        function stopProgram() {
+            vm.stop();
+            vm.log('⏹ 程式已停止', 'error');
+            document.getElementById('status-dot').classList.remove('running');
+            document.getElementById('status-text').textContent = '已停止';
+        }
+        
+        function clearConsole() {
+            document.getElementById('console').textContent = '';
+        }
+        
+        // Initialize
+        window.addEventListener('load', init);
+        
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('codeModal');
+            if (event.target == modal) {
+                modal.style.display = "none";
+            }
+        }
+    </script>
+</body>
+</html>

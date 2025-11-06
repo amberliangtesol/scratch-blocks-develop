@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Scratch Blocks Demo</title>
+    <style>
+        body {
+            background-color: #fff;
+            font-family: sans-serif;
+            margin: 0;
+            padding: 20px;
+        }
+        h1 {
+            font-weight: normal;
+            font-size: 140%;
+            margin: 10px 0;
+        }
+        #blocklyDiv {
+            height: 600px;
+            width: 100%;
+            border: 1px solid #ccc;
+        }
+        .controls {
+            margin: 10px 0;
+        }
+        button {
+            padding: 5px 10px;
+            margin-right: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Scratch Blocks 編輯器</h1>
+    
+    <div class="controls">
+        <button onclick="exportWorkspace()">匯出 XML</button>
+        <button onclick="clearWorkspace()">清除工作區</button>
+        <button onclick="showCode()">顯示程式碼</button>
+    </div>
+    
+    <div id="blocklyDiv"></div>
+
+    <!-- Load Blockly -->
+    <script src="dist/vertical.js"></script>
+    
+    <script>
+        // Define the toolbox
+        var toolbox = `
+            <xml xmlns="http://www.w3.org/1999/xhtml" id="toolbox" style="display: none">
+                <category name="動作" colour="#4C97FF">
+                    <block type="motion_movesteps"/>
+                    <block type="motion_turnright"/>
+                    <block type="motion_turnleft"/>
+                    <block type="motion_goto">
+                        <value name="TO">
+                            <shadow type="motion_goto_menu"/>
+                        </value>
+                    </block>
+                    <block type="motion_gotoxy">
+                        <value name="X">
+                            <shadow type="math_number">
+                                <field name="NUM">0</field>
+                            </shadow>
+                        </value>
+                        <value name="Y">
+                            <shadow type="math_number">
+                                <field name="NUM">0</field>
+                            </shadow>
+                        </value>
+                    </block>
+                    <block type="motion_glideto">
+                        <value name="SECS">
+                            <shadow type="math_number">
+                                <field name="NUM">1</field>
+                            </shadow>
+                        </value>
+                        <value name="TO">
+                            <shadow type="motion_glideto_menu"/>
+                        </value>
+                    </block>
+                    <block type="motion_changexby">
+                        <value name="DX">
+                            <shadow type="math_number">
+                                <field name="NUM">10</field>
+                            </shadow>
+                        </value>
+                    </block>
+                    <block type="motion_changeyby">
+                        <value name="DY">
+                            <shadow type="math_number">
+                                <field name="NUM">10</field>
+                            </shadow>
+                        </value>
+                    </block>
+                </category>
+                
+                <category name="外觀" colour="#9966FF">
+                    <block type="looks_say">
+                        <value name="MESSAGE">
+                            <shadow type="text">
+                                <field name="TEXT">Hello!</field>
+                            </shadow>
+                        </value>
+                    </block>
+                    <block type="looks_sayforsecs">
+                        <value name="MESSAGE">
+                            <shadow type="text">
+                                <field name="TEXT">Hello!</field>
+                            </shadow>
+                        </value>
+                        <value name="SECS">
+                            <shadow type="math_number">
+                                <field name="NUM">2</field>
+                            </shadow>
+                        </value>
+                    </block>
+                    <block type="looks_think">
+                        <value name="MESSAGE">
+                            <shadow type="text">
+                                <field name="TEXT">Hmm...</field>
+                            </shadow>
+                        </value>
+                    </block>
+                    <block type="looks_show"/>
+                    <block type="looks_hide"/>
+                </category>
+                
+                <category name="聲音" colour="#D65CD6">
+                    <block type="sound_playuntildone">
+                        <value name="SOUND_MENU">
+                            <shadow type="sound_sounds_menu"/>
+                        </value>
+                    </block>
+                    <block type="sound_play">
+                        <value name="SOUND_MENU">
+                            <shadow type="sound_sounds_menu"/>
+                        </value>
+                    </block>
+                    <block type="sound_stopallsounds"/>
+                </category>
+                
+                <category name="事件" colour="#FFD500">
+                    <block type="event_whenflagclicked"/>
+                    <block type="event_whenkeypressed"/>
+                    <block type="event_whenthisspriteclicked"/>
+                    <block type="event_whenbroadcastreceived"/>
+                    <block type="event_broadcast"/>
+                </category>
+                
+                <category name="控制" colour="#FFAB19">
+                    <block type="control_wait">
+                        <value name="DURATION">
+                            <shadow type="math_positive_number">
+                                <field name="NUM">1</field>
+                            </shadow>
+                        </value>
+                    </block>
+                    <block type="control_repeat">
+                        <value name="TIMES">
+                            <shadow type="math_whole_number">
+                                <field name="NUM">10</field>
+                            </shadow>
+                        </value>
+                    </block>
+                    <block type="control_forever"/>
+                    <block type="control_if"/>
+                    <block type="control_if_else"/>
+                    <block type="control_stop"/>
+                </category>
+                
+                <category name="偵測" colour="#4CBFE6">
+                    <block type="sensing_touchingobject"/>
+                    <block type="sensing_touchingcolor"/>
+                    <block type="sensing_distanceto"/>
+                    <block type="sensing_askandwait">
+                        <value name="QUESTION">
+                            <shadow type="text">
+                                <field name="TEXT">What's your name?</field>
+                            </shadow>
+                        </value>
+                    </block>
+                    <block type="sensing_answer"/>
+                    <block type="sensing_keypressed"/>
+                    <block type="sensing_mousedown"/>
+                    <block type="sensing_mousex"/>
+                    <block type="sensing_mousey"/>
+                </category>
+                
+                <category name="運算" colour="#40BF4A">
+                    <block type="operator_add">
+                        <value name="NUM1">
+                            <shadow type="math_number">
+                                <field name="NUM"></field>
+                            </shadow>
+                        </value>
+                        <value name="NUM2">
+                            <shadow type="math_number">
+                                <field name="NUM"></field>
+                            </shadow>
+                        </value>
+                    </block>
+                    <block type="operator_subtract">
+                        <value name="NUM1">
+                            <shadow type="math_number">
+                                <field name="NUM"></field>
+                            </shadow>
+                        </value>
+                        <value name="NUM2">
+                            <shadow type="math_number">
+                                <field name="NUM"></field>
+                            </shadow>
+                        </value>
+                    </block>
+                    <block type="operator_multiply">
+                        <value name="NUM1">
+                            <shadow type="math_number">
+                                <field name="NUM"></field>
+                            </shadow>
+                        </value>
+                        <value name="NUM2">
+                            <shadow type="math_number">
+                                <field name="NUM"></field>
+                            </shadow>
+                        </value>
+                    </block>
+                    <block type="operator_divide">
+                        <value name="NUM1">
+                            <shadow type="math_number">
+                                <field name="NUM"></field>
+                            </shadow>
+                        </value>
+                        <value name="NUM2">
+                            <shadow type="math_number">
+                                <field name="NUM"></field>
+                            </shadow>
+                        </value>
+                    </block>
+                    <block type="operator_random">
+                        <value name="FROM">
+                            <shadow type="math_number">
+                                <field name="NUM">1</field>
+                            </shadow>
+                        </value>
+                        <value name="TO">
+                            <shadow type="math_number">
+                                <field name="NUM">10</field>
+                            </shadow>
+                        </value>
+                    </block>
+                    <block type="operator_gt">
+                        <value name="OPERAND1">
+                            <shadow type="text">
+                                <field name="TEXT"></field>
+                            </shadow>
+                        </value>
+                        <value name="OPERAND2">
+                            <shadow type="text">
+                                <field name="TEXT"></field>
+                            </shadow>
+                        </value>
+                    </block>
+                    <block type="operator_lt">
+                        <value name="OPERAND1">
+                            <shadow type="text">
+                                <field name="TEXT"></field>
+                            </shadow>
+                        </value>
+                        <value name="OPERAND2">
+                            <shadow type="text">
+                                <field name="TEXT"></field>
+                            </shadow>
+                        </value>
+                    </block>
+                    <block type="operator_equals">
+                        <value name="OPERAND1">
+                            <shadow type="text">
+                                <field name="TEXT"></field>
+                            </shadow>
+                        </value>
+                        <value name="OPERAND2">
+                            <shadow type="text">
+                                <field name="TEXT"></field>
+                            </shadow>
+                        </value>
+                    </block>
+                    <block type="operator_and"/>
+                    <block type="operator_or"/>
+                    <block type="operator_not"/>
+                </category>
+                
+                <category name="變數" colour="#FF8C1A" custom="VARIABLE"/>
+                <category name="清單" colour="#FF661A" custom="LIST"/>
+            </xml>
+        `;
+
+        // Initialize Blockly
+        var workspace = null;
+        
+        function initBlockly() {
+            workspace = Blockly.inject('blocklyDiv', {
+                toolbox: toolbox,
+                zoom: {
+                    controls: true,
+                    wheel: true,
+                    startScale: 0.8,
+                    maxScale: 3,
+                    minScale: 0.3,
+                    scaleSpeed: 1.2
+                },
+                grid: {
+                    spacing: 20,
+                    length: 3,
+                    colour: '#ccc',
+                    snap: true
+                },
+                trashcan: true,
+                media: 'media/'
+            });
+            
+            // Add some default blocks
+            var defaultXml = `
+                <xml xmlns="http://www.w3.org/1999/xhtml">
+                    <block type="event_whenflagclicked" x="50" y="50">
+                        <next>
+                            <block type="looks_say">
+                                <value name="MESSAGE">
+                                    <shadow type="text">
+                                        <field name="TEXT">歡迎使用 Scratch Blocks!</field>
+                                    </shadow>
+                                </value>
+                            </block>
+                        </next>
+                    </block>
+                </xml>
+            `;
+            
+            var dom = Blockly.Xml.textToDom(defaultXml);
+            Blockly.Xml.domToWorkspace(dom, workspace);
+        }
+        
+        function exportWorkspace() {
+            var xml = Blockly.Xml.workspaceToDom(workspace);
+            var xmlText = Blockly.Xml.domToPrettyText(xml);
+            console.log(xmlText);
+            alert('XML 已輸出到 console，請按 F12 查看');
+        }
+        
+        function clearWorkspace() {
+            if (confirm('確定要清除所有積木嗎？')) {
+                workspace.clear();
+            }
+        }
+        
+        function showCode() {
+            // Note: Scratch blocks doesn't have code generation by default
+            alert('Scratch Blocks 不使用程式碼生成器，而是與 Scratch VM 整合來執行積木');
+        }
+        
+        // Initialize when page loads
+        window.addEventListener('DOMContentLoaded', initBlockly);
+    </script>
+</body>
+</html>

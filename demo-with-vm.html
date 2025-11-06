@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Scratch Blocks with VM - 可執行版本</title>
+    <style>
+        body {
+            background-color: #f0f0f0;
+            font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+        
+        .header {
+            background: #4D97FF;
+            color: white;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .header h1 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 500;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .controls button {
+            background: white;
+            color: #4D97FF;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        
+        .controls button:hover {
+            background: #f0f0f0;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        
+        .controls button.green {
+            background: #0FBD8C;
+            color: white;
+        }
+        
+        .controls button.green:hover {
+            background: #0DA57A;
+        }
+        
+        .controls button.red {
+            background: #FF6B6B;
+            color: white;
+        }
+        
+        .controls button.red:hover {
+            background: #FF5252;
+        }
+        
+        .main-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+        
+        .blocks-area {
+            flex: 2;
+            background: white;
+            margin: 10px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        #blocklyDiv {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .stage-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            margin: 10px 10px 10px 0;
+            gap: 10px;
+        }
+        
+        .stage {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .stage h2 {
+            margin: 0 0 10px 0;
+            color: #575E75;
+            font-size: 16px;
+        }
+        
+        #stage-canvas {
+            border: 2px solid #D9D9D9;
+            border-radius: 4px;
+            background: white;
+        }
+        
+        .output-console {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 15px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .output-console h3 {
+            margin: 0 0 10px 0;
+            color: #575E75;
+            font-size: 14px;
+        }
+        
+        #console-output {
+            flex: 1;
+            background: #2E3440;
+            color: #D8DEE9;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 12px;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+        
+        .status-bar {
+            background: #575E75;
+            color: white;
+            padding: 5px 20px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .status-light {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #FF6B6B;
+        }
+        
+        .status-light.running {
+            background: #0FBD8C;
+            animation: pulse 1s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎮 Scratch Blocks 執行環境</h1>
+        <div class="controls">
+            <button class="green" onclick="runCode()">▶️ 執行</button>
+            <button class="red" onclick="stopCode()">⏹️ 停止</button>
+            <button onclick="clearConsole()">🗑️ 清除輸出</button>
+            <button onclick="exportWorkspace()">💾 匯出</button>
+            <button onclick="importWorkspace()">📂 匯入</button>
+            <input type="file" id="fileInput" style="display: none;" accept=".xml" onchange="loadWorkspace(event)">
+        </div>
+    </div>
+    
+    <div class="main-container">
+        <div class="blocks-area">
+            <div id="blocklyDiv"></div>
+        </div>
+        
+        <div class="stage-area">
+            <div class="stage">
+                <h2>舞台</h2>
+                <canvas id="stage-canvas" width="360" height="270"></canvas>
+            </div>
+            
+            <div class="output-console">
+                <h3>執行輸出</h3>
+                <div id="console-output">準備執行...</div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="status-bar">
+        <div class="status-indicator">
+            <span class="status-light" id="status-light"></span>
+            <span id="status-text">準備就緒</span>
+        </div>
+        <span id="block-count">積木數量: 0</span>
+    </div>
+
+    <!-- Load Blockly -->
+    <script src="dist/vertical.js"></script>
+    
+    <!-- Simplified VM Implementation -->
+    <script>
+        // Simple VM implementation for demonstration
+        class SimpleScratchVM {
+            constructor(canvas, output) {
+                this.canvas = canvas;
+                this.ctx = canvas.getContext('2d');
+                this.output = output;
+                this.sprite = {
+                    x: 180,
+                    y: 135,
+                    direction: 90,
+                    visible: true,
+                    size: 100
+                };
+                this.running = false;
+                this.initCanvas();
+            }
+            
+            initCanvas() {
+                this.ctx.fillStyle = '#ffffff';
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                this.drawSprite();
+            }
+            
+            drawSprite() {
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                this.ctx.fillStyle = '#ffffff';
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                
+                if (this.sprite.visible) {
+                    // Draw a simple cat sprite
+                    this.ctx.save();
+                    this.ctx.translate(this.sprite.x, this.sprite.y);
+                    this.ctx.rotate((this.sprite.direction - 90) * Math.PI / 180);
+                    
+                    // Cat body (orange circle)
+                    this.ctx.fillStyle = '#FF8C1A';
+                    this.ctx.beginPath();
+                    this.ctx.arc(0, 0, 30 * (this.sprite.size/100), 0, 2 * Math.PI);
+                    this.ctx.fill();
+                    
+                    // Cat ears
+                    this.ctx.fillStyle = '#FF8C1A';
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(-20 * (this.sprite.size/100), -20 * (this.sprite.size/100));
+                    this.ctx.lineTo(-15 * (this.sprite.size/100), -35 * (this.sprite.size/100));
+                    this.ctx.lineTo(-5 * (this.sprite.size/100), -25 * (this.sprite.size/100));
+                    this.ctx.closePath();
+                    this.ctx.fill();
+                    
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(20 * (this.sprite.size/100), -20 * (this.sprite.size/100));
+                    this.ctx.lineTo(15 * (this.sprite.size/100), -35 * (this.sprite.size/100));
+                    this.ctx.lineTo(5 * (this.sprite.size/100), -25 * (this.sprite.size/100));
+                    this.ctx.closePath();
+                    this.ctx.fill();
+                    
+                    // Eyes
+                    this.ctx.fillStyle = '#000000';
+                    this.ctx.beginPath();
+                    this.ctx.arc(-10 * (this.sprite.size/100), -5 * (this.sprite.size/100), 3 * (this.sprite.size/100), 0, 2 * Math.PI);
+                    this.ctx.fill();
+                    this.ctx.beginPath();
+                    this.ctx.arc(10 * (this.sprite.size/100), -5 * (this.sprite.size/100), 3 * (this.sprite.size/100), 0, 2 * Math.PI);
+                    this.ctx.fill();
+                    
+                    this.ctx.restore();
+                }
+            }
+            
+            log(message) {
+                const time = new Date().toLocaleTimeString();
+                this.output.textContent += `[${time}] ${message}\n`;
+                this.output.scrollTop = this.output.scrollHeight;
+            }
+            
+            async execute(blocks) {
+                this.running = true;
+                this.log('開始執行程式...');
+                
+                try {
+                    await this.executeBlock(blocks);
+                } catch (e) {
+                    this.log(`錯誤: ${e.message}`);
+                }
+                
+                this.running = false;
+                this.log('程式執行完成');
+            }
+            
+            async executeBlock(block) {
+                if (!this.running) return;
+                
+                if (!block) return;
+                
+                const type = block.type;
+                
+                switch(type) {
+                    case 'event_whenflagclicked':
+                        this.log('🚩 當綠旗被點擊');
+                        break;
+                        
+                    case 'motion_movesteps':
+                        const steps = this.getFieldValue(block, 'STEPS') || 10;
+                        const radians = (this.sprite.direction - 90) * Math.PI / 180;
+                        this.sprite.x += Math.cos(radians) * steps;
+                        this.sprite.y += Math.sin(radians) * steps;
+                        this.drawSprite();
+                        this.log(`➡️ 移動 ${steps} 步`);
+                        await this.delay(100);
+                        break;
+                        
+                    case 'motion_turnright':
+                        const degreesRight = this.getFieldValue(block, 'DEGREES') || 15;
+                        this.sprite.direction += degreesRight;
+                        this.drawSprite();
+                        this.log(`↻ 右轉 ${degreesRight} 度`);
+                        await this.delay(100);
+                        break;
+                        
+                    case 'motion_turnleft':
+                        const degreesLeft = this.getFieldValue(block, 'DEGREES') || 15;
+                        this.sprite.direction -= degreesLeft;
+                        this.drawSprite();
+                        this.log(`↺ 左轉 ${degreesLeft} 度`);
+                        await this.delay(100);
+                        break;
+                        
+                    case 'motion_gotoxy':
+                        const x = this.getFieldValue(block, 'X') || 0;
+                        const y = this.getFieldValue(block, 'Y') || 0;
+                        this.sprite.x = 180 + parseFloat(x);
+                        this.sprite.y = 135 - parseFloat(y);
+                        this.drawSprite();
+                        this.log(`📍 移到 x:${x} y:${y}`);
+                        await this.delay(100);
+                        break;
+                        
+                    case 'looks_say':
+                        const message = this.getFieldValue(block, 'MESSAGE') || 'Hello!';
+                        this.log(`💬 說: "${message}"`);
+                        this.showSpeechBubble(message);
+                        await this.delay(2000);
+                        this.hideSpeechBubble();
+                        break;
+                        
+                    case 'looks_show':
+                        this.sprite.visible = true;
+                        this.drawSprite();
+                        this.log('👁️ 顯示');
+                        break;
+                        
+                    case 'looks_hide':
+                        this.sprite.visible = false;
+                        this.drawSprite();
+                        this.log('🙈 隱藏');
+                        break;
+                        
+                    case 'control_wait':
+                        const duration = this.getFieldValue(block, 'DURATION') || 1;
+                        this.log(`⏰ 等待 ${duration} 秒`);
+                        await this.delay(duration * 1000);
+                        break;
+                        
+                    case 'control_repeat':
+                        const times = this.getFieldValue(block, 'TIMES') || 10;
+                        this.log(`🔁 重複 ${times} 次`);
+                        for (let i = 0; i < times && this.running; i++) {
+                            const statement = this.getStatement(block, 'SUBSTACK');
+                            if (statement) {
+                                await this.executeBlock(statement);
+                            }
+                        }
+                        break;
+                        
+                    case 'control_forever':
+                        this.log('♾️ 重複無限次');
+                        while (this.running) {
+                            const statement = this.getStatement(block, 'SUBSTACK');
+                            if (statement) {
+                                await this.executeBlock(statement);
+                            }
+                            await this.delay(10);
+                        }
+                        break;
+                }
+                
+                // Execute next block
+                if (block.next) {
+                    await this.executeBlock(block.next);
+                }
+            }
+            
+            showSpeechBubble(text) {
+                this.ctx.save();
+                
+                // Draw speech bubble
+                this.ctx.fillStyle = 'white';
+                this.ctx.strokeStyle = '#4D97FF';
+                this.ctx.lineWidth = 2;
+                
+                const bubbleX = this.sprite.x + 40;
+                const bubbleY = this.sprite.y - 40;
+                const bubbleWidth = Math.min(text.length * 8 + 20, 200);
+                const bubbleHeight = 30;
+                
+                // Bubble
+                this.ctx.beginPath();
+                this.ctx.roundRect(bubbleX, bubbleY, bubbleWidth, bubbleHeight, 10);
+                this.ctx.fill();
+                this.ctx.stroke();
+                
+                // Tail
+                this.ctx.beginPath();
+                this.ctx.moveTo(bubbleX + 10, bubbleY + bubbleHeight);
+                this.ctx.lineTo(this.sprite.x + 10, this.sprite.y - 10);
+                this.ctx.lineTo(bubbleX + 30, bubbleY + bubbleHeight);
+                this.ctx.closePath();
+                this.ctx.fill();
+                this.ctx.stroke();
+                
+                // Text
+                this.ctx.fillStyle = '#575E75';
+                this.ctx.font = '14px Arial';
+                this.ctx.fillText(text, bubbleX + 10, bubbleY + 20);
+                
+                this.ctx.restore();
+            }
+            
+            hideSpeechBubble() {
+                this.drawSprite();
+            }
+            
+            getFieldValue(block, name) {
+                if (block.fields && block.fields[name]) {
+                    return block.fields[name];
+                }
+                if (block.inputs && block.inputs[name] && block.inputs[name].shadow) {
+                    return this.getFieldValue(block.inputs[name].shadow, 'NUM') || 
+                           this.getFieldValue(block.inputs[name].shadow, 'TEXT');
+                }
+                return null;
+            }
+            
+            getStatement(block, name) {
+                if (block.inputs && block.inputs[name] && block.inputs[name].block) {
+                    return block.inputs[name].block;
+                }
+                return null;
+            }
+            
+            delay(ms) {
+                return new Promise(resolve => setTimeout(resolve, ms));
+            }
+            
+            stop() {
+                this.running = false;
+                this.log('⏹️ 程式已停止');
+            }
+        }
+        
+        // Toolbox definition
+        var toolbox = `
+            <xml xmlns="http://www.w3.org/1999/xhtml" id="toolbox" style="display: none">
+                <category name="動作" colour="#4C97FF">
+                    <block type="motion_movesteps">
+                        <value name="STEPS">
+                            <shadow type="math_number">
+                                <field name="NUM">10</field>
+                            </shadow>
+                        </value>
+                    </block>
+                    <block type="motion_turnright">
+                        <value name="DEGREES">
+                            <shadow type="math_number">
+                                <field name="NUM">15</field>
+                            </shadow>
+                        </value>
+                    </block>
+                    <block type="motion_turnleft">
+                        <value name="DEGREES">
+                            <shadow type="math_number">
+                                <field name="NUM">15</field>
+                            </shadow>
+                        </value>
+                    </block>
+                    <block type="motion_gotoxy">
+                        <value name="X">
+                            <shadow type="math_number">
+                                <field name="NUM">0</field>
+                            </shadow>
+                        </value>
+                        <value name="Y">
+                            <shadow type="math_number">
+                                <field name="NUM">0</field>
+                            </shadow>
+                        </value>
+                    </block>
+                </category>
+                
+                <category name="外觀" colour="#9966FF">
+                    <block type="looks_say">
+                        <value name="MESSAGE">
+                            <shadow type="text">
+                                <field name="TEXT">Hello!</field>
+                            </shadow>
+                        </value>
+                    </block>
+                    <block type="looks_show"/>
+                    <block type="looks_hide"/>
+                </category>
+                
+                <category name="事件" colour="#FFD500">
+                    <block type="event_whenflagclicked"/>
+                </category>
+                
+                <category name="控制" colour="#FFAB19">
+                    <block type="control_wait">
+                        <value name="DURATION">
+                            <shadow type="math_positive_number">
+                                <field name="NUM">1</field>
+                            </shadow>
+                        </value>
+                    </block>
+                    <block type="control_repeat">
+                        <value name="TIMES">
+                            <shadow type="math_whole_number">
+                                <field name="NUM">10</field>
+                            </shadow>
+                        </value>
+                    </block>
+                    <block type="control_forever"/>
+                </category>
+            </xml>
+        `;
+
+        // Initialize
+        var workspace = null;
+        var vm = null;
+        
+        function initBlockly() {
+            // Initialize Blockly
+            workspace = Blockly.inject('blocklyDiv', {
+                toolbox: toolbox,
+                zoom: {
+                    controls: true,
+                    wheel: true,
+                    startScale: 0.8,
+                    maxScale: 3,
+                    minScale: 0.3,
+                    scaleSpeed: 1.2
+                },
+                grid: {
+                    spacing: 20,
+                    length: 3,
+                    colour: '#E0E0E0',
+                    snap: true
+                },
+                trashcan: true,
+                media: 'media/',
+                scrollbars: true,
+                sounds: false
+            });
+            
+            // Initialize VM
+            const canvas = document.getElementById('stage-canvas');
+            const output = document.getElementById('console-output');
+            vm = new SimpleScratchVM(canvas, output);
+            
+            // Add event listener for block changes
+            workspace.addChangeListener(updateBlockCount);
+            
+            // Add default blocks
+            var defaultXml = `
+                <xml xmlns="http://www.w3.org/1999/xhtml">
+                    <block type="event_whenflagclicked" x="50" y="50">
+                        <next>
+                            <block type="looks_say">
+                                <value name="MESSAGE">
+                                    <shadow type="text">
+                                        <field name="TEXT">Hello World!</field>
+                                    </shadow>
+                                </value>
+                                <next>
+                                    <block type="control_repeat">
+                                        <value name="TIMES">
+                                            <shadow type="math_whole_number">
+                                                <field name="NUM">4</field>
+                                            </shadow>
+                                        </value>
+                                        <statement name="SUBSTACK">
+                                            <block type="motion_movesteps">
+                                                <value name="STEPS">
+                                                    <shadow type="math_number">
+                                                        <field name="NUM">50</field>
+                                                    </shadow>
+                                                </value>
+                                                <next>
+                                                    <block type="motion_turnright">
+                                                        <value name="DEGREES">
+                                                            <shadow type="math_number">
+                                                                <field name="NUM">90</field>
+                                                            </shadow>
+                                                        </value>
+                                                    </block>
+                                                </next>
+                                            </block>
+                                        </statement>
+                                    </block>
+                                </next>
+                            </block>
+                        </next>
+                    </block>
+                </xml>
+            `;
+            
+            var dom = Blockly.Xml.textToDom(defaultXml);
+            Blockly.Xml.domToWorkspace(dom, workspace);
+            
+            updateBlockCount();
+        }
+        
+        function updateBlockCount() {
+            const blocks = workspace.getAllBlocks();
+            document.getElementById('block-count').textContent = `積木數量: ${blocks.length}`;
+        }
+        
+        function workspaceToJSON() {
+            const blocks = workspace.getTopBlocks();
+            const json = [];
+            
+            blocks.forEach(block => {
+                json.push(blockToJSON(block));
+            });
+            
+            return json;
+        }
+        
+        function blockToJSON(block) {
+            const json = {
+                type: block.type,
+                id: block.id,
+                x: block.getRelativeToSurfaceXY().x,
+                y: block.getRelativeToSurfaceXY().y,
+                fields: {},
+                inputs: {}
+            };
+            
+            // Get fields
+            block.inputList.forEach(input => {
+                input.fieldRow.forEach(field => {
+                    if (field.name && field.getValue) {
+                        json.fields[field.name] = field.getValue();
+                    }
+                });
+                
+                // Get connected blocks
+                if (input.connection && input.connection.targetBlock()) {
+                    const target = input.connection.targetBlock();
+                    if (input.type === Blockly.INPUT_VALUE) {
+                        json.inputs[input.name] = {
+                            shadow: blockToJSON(target)
+                        };
+                    } else if (input.type === Blockly.NEXT_STATEMENT) {
+                        json.inputs[input.name] = {
+                            block: blockToJSON(target)
+                        };
+                    }
+                }
+            });
+            
+            // Get next block
+            if (block.nextConnection && block.nextConnection.targetBlock()) {
+                json.next = blockToJSON(block.nextConnection.targetBlock());
+            }
+            
+            return json;
+        }
+        
+        async function runCode() {
+            if (vm.running) {
+                console.log('Already running');
+                return;
+            }
+            
+            clearConsole();
+            
+            const statusLight = document.getElementById('status-light');
+            const statusText = document.getElementById('status-text');
+            statusLight.classList.add('running');
+            statusText.textContent = '執行中...';
+            
+            const blocks = workspaceToJSON();
+            
+            // Find event blocks
+            const eventBlocks = blocks.filter(b => b.type.startsWith('event_'));
+            
+            if (eventBlocks.length === 0) {
+                vm.log('沒有找到事件積木，請添加一個綠旗積木開始');
+            } else {
+                for (const block of eventBlocks) {
+                    await vm.execute(block);
+                }
+            }
+            
+            statusLight.classList.remove('running');
+            statusText.textContent = '準備就緒';
+        }
+        
+        function stopCode() {
+            vm.stop();
+            const statusLight = document.getElementById('status-light');
+            const statusText = document.getElementById('status-text');
+            statusLight.classList.remove('running');
+            statusText.textContent = '已停止';
+        }
+        
+        function clearConsole() {
+            document.getElementById('console-output').textContent = '';
+        }
+        
+        function exportWorkspace() {
+            const xml = Blockly.Xml.workspaceToDom(workspace);
+            const xmlText = Blockly.Xml.domToPrettyText(xml);
+            
+            const blob = new Blob([xmlText], { type: 'text/xml' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'scratch-blocks.xml';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+        
+        function importWorkspace() {
+            document.getElementById('fileInput').click();
+        }
+        
+        function loadWorkspace(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    workspace.clear();
+                    const xml = Blockly.Xml.textToDom(e.target.result);
+                    Blockly.Xml.domToWorkspace(xml, workspace);
+                    updateBlockCount();
+                } catch (error) {
+                    alert('無法載入檔案: ' + error.message);
+                }
+            };
+            reader.readAsText(file);
+        }
+        
+        // Initialize when page loads
+        window.addEventListener('DOMContentLoaded', initBlockly);
+        
+        // Add keyboard shortcut
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && e.ctrlKey) {
+                runCode();
+            } else if (e.key === 'Escape') {
+                stopCode();
+            }
+        });
+    </script>
+</body>
+</html>
